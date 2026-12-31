@@ -1,19 +1,19 @@
-# DineFlow — Mobile App Showcase
+# Dine — Restaurant SaaS Experience
 
-A front-end-only interactive mobile UI concept with two iPhone-style screens:
-- Customer profile and account settings.
-- Food delivery home screen with categories, search, product cards and cart.
+A premium, responsive, front-end-only showcase for a restaurant management SaaS platform.
 
-## Project structure
-- `index.html` — app showcase markup
-- `css/style.css` — pastel presentation, phone mockups and responsive UI
-- `js/app.js` — category filtering, search, cart and navigation interactions
-
-## Run locally
-Open `index.html` in a browser. Internet access is needed for Google Fonts and Unsplash food/profile images.
+## Experience
+- Cinematic landing page with custom CSS motion and scroll-triggered reveals.
+- QR-first digital menu and guest ordering journey.
+- Kitchen display, floor/table overview and owner analytics previews.
+- Interactive menu demo with category filters, cart, quantity removal and simulated checkout.
+- Responsive desktop and mobile layouts.
 
 ## Demo scope
-Cart state is saved in browser LocalStorage. Checkout, account pages and service navigation are demo interactions only; there is no backend, authentication, payment gateway or cross-device order sync.
+This repository currently contains a visual prototype only. All restaurant data is sample data. The ordering demo is simulated in the browser; there is no backend, authentication, database, payment processing, real kitchen sync, or live restaurant account isolation.
+
+## Run locally
+Open `index.html` in a browser. Internet access is used for Google Fonts, GSAP and Unsplash demo imagery. The page also includes CSS-based animation fallbacks and IntersectionObserver reveals.
 
 ## GitHub Pages
-The workflow in `.github/workflows/deploy.yml` deploys the repository root on pushes to `main`. Enable GitHub Pages for the repository with **GitHub Actions** as the build and deployment source if it is not already enabled.
+The workflow in `.github/workflows/deploy.yml` deploys the repository root when changes are pushed to `main`. Set GitHub Pages source to **GitHub Actions** in repository settings.
