@@ -7,7 +7,7 @@ const now=()=>Date.now();
 const menu=[
 {id:1,name:'House smash burger',desc:'Double patty, cheddar, lettuce & house sauce',price:1250,cat:'Mains',img:'photo-1568901346375-23c9450c58cd',options:['Extra cheese','No onions','Sauce on side']},
 {id:2,name:'Garden pizza',desc:'Roasted vegetables, mozzarella & basil',price:1650,cat:'Mains',img:'photo-1571407970349-bc81e7e96d47',options:['Extra cheese','No olives']},
-{id:3,name:'Creamy Alfredo pasta',desc:'Cream sauce, parmesan & fresh herbs',price:1450,cat:'Mains',img:'photo- pasta',options:['Extra parmesan','No mushrooms']},
+{id:3,name:'Creamy Alfredo pasta',desc:'Cream sauce, parmesan & fresh herbs',price:1450,cat:'Mains',img:'photo-1473093295043-cdd812d0e601',options:['Extra parmesan','No mushrooms']},
 {id:4,name:'Crispy loaded fries',desc:'Golden fries, parmesan & garlic aioli',price:780,cat:'Sides',img:'photo-1573080496219-bb080dd4f877',options:['Extra spicy','Sauce on side']},
 {id:5,name:'Garden salad',desc:'Crisp greens, cucumber & citrus dressing',price:690,cat:'Sides',img:'photo-1512621776951-a57141f2eefd',options:['No onion','Dressing separate']},
 {id:6,name:'Iced peach tea',desc:'Fresh brewed tea, peach & mint',price:450,cat:'Drinks',img:'photo-1556679343-c7306c1976bc',options:['Less ice','No sugar']},
