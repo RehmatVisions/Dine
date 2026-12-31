@@ -1,22 +1,122 @@
-const menuToggle=document.querySelector('.menu-toggle'),navLinks=document.querySelector('.nav-links');menuToggle.addEventListener('click',()=>navLinks.classList.toggle('open'));navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navLinks.classList.remove('open')));
-document.body.classList.add('motion-ready');const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}}),{threshold:.12,rootMargin:'0px 0px -35px 0px'});document.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
-if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);gsap.from('.hero-photo',{scale:.84,opacity:0,duration:1.4,ease:'power3.out',delay:.2});gsap.from('.hero-sticker,.qr-float,.order-float',{y:35,opacity:0,rotate:0,stagger:.15,duration:1,ease:'back.out(1.5)',delay:.5});gsap.to('.experience-phone',{y:-35,rotate:0,ease:'none',scrollTrigger:{trigger:'.experience',start:'top bottom',end:'bottom top',scrub:1}});gsap.to('.scan-bubble',{y:55,rotate:0,ease:'none',scrollTrigger:{trigger:'.experience',start:'top bottom',end:'bottom top',scrub:1}});gsap.utils.toArray('.feature-card').forEach((card,i)=>gsap.from(card,{y:55,opacity:0,duration:.8,delay:i*.08,ease:'power2.out',scrollTrigger:{trigger:card,start:'top 88%'}}));}
-const dishes=[{id:1,name:'House smash burger',desc:'Double patty · cheddar · house sauce',price:1250,cat:'Mains',img:'photo-1568901346375-23c9450c58cd'},{id:2,name:'Garden pizza',desc:'Roasted vegetables · basil',price:1650,cat:'Mains',img:'photo-1571407970349-bc81e7e96d47'},{id:3,name:'Crispy loaded fries',desc:'Parmesan · herbs · garlic aioli',price:780,cat:'Sides',img:'photo-1573080496219-bb080dd4f877'},{id:4,name:'Truffle mac & cheese',desc:'Creamy three-cheese comfort',price:990,cat:'Sides',img:'photo-1543339308-43e59d6b73a6'},{id:5,name:'Iced peach tea',desc:'Fresh brewed · peach · mint',price:450,cat:'Drinks',img:'photo-1556679343-c7306c1976bc'},{id:6,name:'Citrus cooler',desc:'Orange · lemon · sparkling',price:520,cat:'Drinks',img:'photo-1513558161293-cdaf765edfd4'}];let selected={},activeFilter='All';const money=n=>'Rs. '+n.toLocaleString('en-PK');const photo=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=560&q=85';const products=document.getElementById('demo-products');function renderProducts(){const shown=dishes.filter(d=>activeFilter==='All'||d.cat===activeFilter);products.innerHTML=shown.map(d=>'<article class="demo-product"><img src="'+photo(d.img)+'" alt="'+d.name+'" loading="lazy"><h4>'+d.name+'</h4><p>'+d.desc+'</p><div class="demo-product-foot">'+money(d.price)+'<button data-add="'+d.id+'" aria-label="Add '+d.name+'">+</button></div></article>').join('');products.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const id=Number(b.dataset.add);selected[id]=(selected[id]||0)+1;renderCart();toast(dishes.find(d=>d.id===id).name+' added to your order')}));}function renderCart(){const count=Object.values(selected).reduce((a,b)=>a+b,0),lines=Object.entries(selected).filter(([,q])=>q>0);document.getElementById('cart-count').textContent=count;let total=0;document.getElementById('cart-lines').innerHTML=lines.length?lines.map(([id,q])=>{const d=dishes.find(x=>x.id===Number(id));total+=d.price*q;return '<div class="cart-line"><span><b>'+d.name+'</b><small>'+money(d.price)+' × '+q+'</small></span><span><b>'+money(d.price*q)+'</b><br><button data-remove="'+id+'">Remove</button></span></div>'}).join(''):'<p style="font-size:10px;color:#879080">Your order is empty. Add a favourite from the menu.</p>';document.getElementById('cart-total').textContent=money(total);document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{delete selected[b.dataset.remove];renderCart()}));}document.querySelectorAll('.demo-cat').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;document.querySelectorAll('.demo-cat').forEach(x=>x.classList.toggle('active',x===b));renderProducts()}));const panel=document.getElementById('demo-cart');document.getElementById('cart-open').addEventListener('click',()=>panel.classList.add('open'));document.getElementById('cart-close').addEventListener('click',()=>panel.classList.remove('open'));document.getElementById('demo-checkout').addEventListener('click',()=>{if(!Object.keys(selected).length){toast('Add a dish to your order first');return}toast('Demo order placed! No real order was sent.');selected={};renderCart();panel.classList.remove('open')});function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.dineToastTimer);window.dineToastTimer=setTimeout(()=>el.classList.remove('show'),2600)}renderProducts();renderCart();
-/* Restaurant workflow simulator: kitchen, floor, guest services and owner metrics. */
-const opsView=document.getElementById('ops-view'),opsTitle=document.getElementById('ops-title');
-const opsMarkup={
-kitchen:'<div class="kds-grid"><article class="kds-ticket"><div class="kds-ticket-head"><b>#024 · TABLE 08</b><span>NEW · 1 min</span></div><h4>2 items</h4><p>1 × House smash burger<br>2 × Iced peach tea</p><button class="ops-action" data-action="accept">Accept order →</button></article><article class="kds-ticket preparing"><div class="kds-ticket-head"><b>#023 · TABLE 03</b><span>PREPARING · 4 min</span></div><h4>3 items</h4><p>1 × Truffle fries<br>2 × Lemon soda</p><button class="ops-action" data-action="ready">Mark ready ✓</button></article><article class="kds-ticket ready"><div class="kds-ticket-head"><b>#022 · TABLE 06</b><span>READY · 8 min</span></div><h4>1 item</h4><p>1 × Garden pizza</p><button class="ops-action" data-action="served">Mark served ✓</button></article></div>',
-floor:'<div class="floor-board">'+Array.from({length:12},(_,i)=>'<button class="floor-table '+([0,2,5,8].includes(i)?'busy':i===3?'reserved':'')+'" data-table="'+(i+1)+'"><strong>'+String(i+1).padStart(2,'0')+'</strong><small>'+([0,2,5,8].includes(i)?'Occupied':i===3?'Reserved':'Available')+'</small></button>').join('')+'</div><div class="floor-legend"><span>● Occupied</span><span>● Available</span><span>● Reserved</span></div>',
-service:'<div class="service-grid"><article class="service-card"><h4>Call waiter</h4><p>Table 08 has requested assistance.</p><button data-action="waiter">Acknowledge request</button></article><article class="service-card"><h4>Guest Wi-Fi</h4><p>Share access details with guests at their table.</p><button data-action="wifi">Show Wi-Fi details</button></article><article class="service-card"><h4>Split the bill</h4><p>Divide a sample Rs. 3,900 bill between guests.</p><button data-action="split">Split between 2 guests</button></article><article class="service-card"><h4>Tip & payment</h4><p>Preview a tip selection and payment confirmation flow.</p><button data-action="pay">Open payment preview</button></article></div>',
-owner:'<div class="owner-grid"><article class="owner-card"><small>TODAY'S SALES</small><strong>Rs. 84,250</strong></article><article class="owner-card"><small>ORDERS TODAY</small><strong>62</strong></article><article class="owner-card"><small>AVERAGE ORDER</small><strong>Rs. 1,359</strong></article><article class="owner-card"><small>ACTIVE TABLES</small><strong>08 / 12</strong></article></div><p class="ops-notice">Sample owner snapshot · figures are illustrative, not connected to live sales.</p>'
-};
-const opsNames={kitchen:'Kitchen display',floor:'Live floor plan',service:'Guest services',owner:'Owner overview'};
-document.querySelectorAll('.ops-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.ops-tab').forEach(t=>t.classList.toggle('active',t===tab));opsTitle.textContent=opsNames[tab.dataset.view];opsView.innerHTML=opsMarkup[tab.dataset.view]}));
-opsView.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.table){const s=b.querySelector('small');const available=s.textContent==='Available';s.textContent=available?'Occupied':'Available';b.classList.toggle('busy',available);toast('Table '+b.dataset.table+' marked '+(available?'occupied':'available'));return}const actions={accept:['Order accepted','Kitchen ticket moved to preparing.'],ready:['Order marked ready','Front-of-house has been notified.'],served:['Order served','Ticket completed in this demo.'],waiter:['Request acknowledged','A waiter is on the way (demo).'],wifi:['Guest Wi-Fi · DINE-GUEST / welcome2026','Sample access details displayed.'],split:['Bill split · Rs. 1,950 each','Sample bill divided between two guests.'],pay:['Payment preview · Rs. 3,900','Tip options: 0% · 5% · 10% · 15% — no payment processed.']};const item=actions[b.dataset.action];if(item){toast(item[0]);let n=opsView.querySelector('.ops-notice');if(!n){n=document.createElement('p');n.className='ops-notice';opsView.appendChild(n)}n.textContent=item[1];if(['accept','ready','served'].includes(b.dataset.action)){b.disabled=true;b.textContent='Updated ✓'}}});
-
-const setupDetails=[
-'We add your restaurant name, logo, opening hours, menu categories, item photos, prices and table list. You review the menu before it goes live.',
-'Each table gets its own QR code linked to the correct table number. Print the codes, place them on tables, and guests can scan without installing an app.',
-'Guest orders appear in the kitchen queue. Staff can accept, prepare and mark orders ready; floor staff can manage tables and respond to service requests.'
+/* Dine connected front-end demo. All roles share one local state on this browser. */
+(()=> {
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const money=n=>'Rs. '+Number(n||0).toLocaleString('en-PK');
+const now=()=>Date.now();
+const menu=[
+{id:1,name:'House smash burger',desc:'Double patty, cheddar, lettuce & house sauce',price:1250,cat:'Mains',img:'photo-1568901346375-23c9450c58cd',options:['Extra cheese','No onions','Sauce on side']},
+{id:2,name:'Garden pizza',desc:'Roasted vegetables, mozzarella & basil',price:1650,cat:'Mains',img:'photo-1571407970349-bc81e7e96d47',options:['Extra cheese','No olives']},
+{id:3,name:'Creamy Alfredo pasta',desc:'Cream sauce, parmesan & fresh herbs',price:1450,cat:'Mains',img:'photo- pasta',options:['Extra parmesan','No mushrooms']},
+{id:4,name:'Crispy loaded fries',desc:'Golden fries, parmesan & garlic aioli',price:780,cat:'Sides',img:'photo-1573080496219-bb080dd4f877',options:['Extra spicy','Sauce on side']},
+{id:5,name:'Garden salad',desc:'Crisp greens, cucumber & citrus dressing',price:690,cat:'Sides',img:'photo-1512621776951-a57141f2eefd',options:['No onion','Dressing separate']},
+{id:6,name:'Iced peach tea',desc:'Fresh brewed tea, peach & mint',price:450,cat:'Drinks',img:'photo-1556679343-c7306c1976bc',options:['Less ice','No sugar']},
+{id:7,name:'Citrus cooler',desc:'Orange, lemon & sparkling water',price:520,cat:'Drinks',img:'photo-1513558161293-cdaf765edfd4',options:['No ice','Less sweet']},
+{id:8,name:'Chocolate brownie',desc:'Warm brownie with vanilla cream',price:650,cat:'Desserts',img:'photo-1606313564200-e75d5e30476c',options:['Warm it up','No cream']}
 ];
-document.querySelectorAll('.step').forEach((step,i)=>{step.setAttribute('tabindex','0');step.setAttribute('role','button');const more=document.createElement('div');more.className='step-more';more.textContent=setupDetails[i];step.appendChild(more);const activate=()=>{document.querySelectorAll('.step').forEach(s=>s.classList.toggle('active-step',s===step));};step.addEventListener('click',activate);step.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})});
+const KEY='dine-demo-v3';
+const fresh=()=>({orders:[],requests:[],tableNotes:{},cart:[],table:8,filter:'All',search:'',activeView:'kitchen',nextOrder:101,etaDefaults:{kitchen:18,waiter:5}});
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{state=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
+const toast=msg=>{const el=$('#toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(window.dineToastTimer);window.dineToastTimer=setTimeout(()=>el.classList.remove('show'),2800)};
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const photo=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=640&q=82';
+const table=()=>Number($('#table-select')?.value||state.table||8);
+const subtotal=items=>items.reduce((n,x)=>n+x.price*x.qty,0);
+const activeOrders=()=>state.orders.filter(o=>o.status!=='Served'&&o.status!=='Cancelled');
+const statusClass=s=>s.toLowerCase().replace(/[^a-z]+/g,'-');
+function renderMenu(){
+ const grid=$('#product-grid');if(!grid)return;
+ const term=(state.search||'').toLowerCase();
+ const items=menu.filter(d=>(state.filter==='All'||d.cat===state.filter)&&(!term||(d.name+' '+d.desc).toLowerCase().includes(term)));
+ grid.innerHTML=items.map(d=>'<article class="menu-item"><img src="'+photo(d.img)+'" alt="'+safe(d.name)+'" loading="lazy"><div class="menu-item-copy"><span class="menu-category">'+d.cat+'</span><h4>'+safe(d.name)+'</h4><p>'+safe(d.desc)+'</p><div class="menu-item-bottom"><b>'+money(d.price)+'</b><button data-add="'+d.id+'" aria-label="Add '+safe(d.name)+'">+</button></div></div></article>').join('')||'<p class="empty-state">No dishes match your search.</p>';
+ grid.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.add);const line=state.cart.find(x=>x.id===id);if(line)line.qty++;else state.cart.push({id,qty:1,options:[]});save();renderCart();toast('Added to your basket')});
+}
+function renderCart(){
+ const count=state.cart.reduce((n,x)=>n+x.qty,0);if($('#cart-count'))$('#cart-count').textContent=count;
+ const lines=$('#cart-items');if(!lines)return;
+ lines.innerHTML=state.cart.length?state.cart.map(x=>{const d=menu.find(m=>m.id===x.id);return '<div class="cart-line"><div><b>'+safe(d.name)+'</b><small>'+money(d.price)+' each</small><div class="qty-control"><button data-dec="'+d.id+'">−</button><span>'+x.qty+'</span><button data-inc="'+d.id+'">+</button><button class="remove-line" data-del="'+d.id+'">Remove</button></div></div><strong>'+money(d.price*x.qty)+'</strong></div>'}).join(''):'<div class="empty-cart">Your basket is empty.<br><small>Choose something delicious from the menu.</small></div>';
+ const sub=subtotal(state.cart.map(x=>({...x,price:menu.find(d=>d.id===x.id).price}))),fee=Math.round(sub*.05),total=sub+fee;
+ if($('#subtotal'))$('#subtotal').textContent=money(sub);if($('#service-charge'))$('#service-charge').textContent=money(fee);if($('#grand-total'))$('#grand-total').textContent=money(total);if($('#place-order'))$('#place-order').textContent='Place order · '+money(total);
+ lines.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>changeQty(+b.dataset.inc,1));lines.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>changeQty(+b.dataset.dec,-1));lines.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.id!==+b.dataset.del);save();renderCart()});
+}
+function changeQty(id,delta){const x=state.cart.find(a=>a.id===id);if(!x)return;x.qty+=delta;if(x.qty<1)state.cart=state.cart.filter(a=>a.id!==id);save();renderCart()}
+function orderTotal(o){return o.items.reduce((n,x)=>n+x.price*x.qty,0); }
+function placeOrder(){
+ if(!state.cart.length){toast('Add at least one dish first');return}
+ const items=state.cart.map(x=>({...x,name:menu.find(d=>d.id===x.id).name,price:menu.find(d=>d.id===x.id).price}));
+ const o={id:state.nextOrder++,table:table(),items,note:$('#special-note')?.value.trim()||'',status:'New',created:now(),eta:18,etaBy:'Kitchen',updates:[{status:'Order placed',at:now(),note:'Your order has been sent to the kitchen.'}]};
+ state.orders.unshift(o);state.cart=[];if($('#special-note'))$('#special-note').value='';save();renderCart();renderHistory();renderWorkspace();$('#cart-drawer')?.classList.remove('open');toast('Order #'+o.id+' sent to kitchen!');
+}
+function addUpdate(o,status,note){o.status=status;o.updates.push({status,at:now(),note});o.updated=now();save();renderWorkspace();renderHistory()}
+function elapsed(o){return Math.max(0,Math.floor((now()-o.created)/60000))}
+function etaText(o){if(o.status==='Ready')return 'Ready for collection';if(o.status==='Served')return 'Served';const remaining=Math.max(0,(o.eta||0)-elapsed(o));return remaining===0?'Due any moment':remaining+' min estimated'}
+function renderHistory(){
+ const el=$('#order-history');if(!el)return;
+ const mine=state.orders.filter(o=>o.table===table());
+ el.innerHTML=mine.length?'<h4 class="history-title">Your order tracking</h4>'+mine.map(o=>'<article class="tracking-card"><div class="tracking-top"><div><small>TABLE '+String(o.table).padStart(2,'0')+'</small><b>Order #'+o.id+'</b></div><span class="status-pill '+statusClass(o.status)+'">'+o.status+'</span></div><div class="tracking-eta"><span>Estimated time</span><b>'+etaText(o)+'</b></div><div class="progress-track"><i style="width:'+({New:15,Accepted:30,Preparing:55,Ready:85,Served:100,Cancelled:0}[o.status]||10)+'%"></i></div><div class="tracking-updates">'+o.updates.slice(-3).reverse().map(u=>'<p><b>'+safe(u.status)+'</b><small>'+safe(u.note)+' · '+new Date(u.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</small></p>').join('')+'</div><div class="guest-order-actions"><button data-call="waiter" data-order="'+o.id+'">♧ Call waiter</button><button data-call="bill" data-order="'+o.id+'">Request bill</button></div></article>').join(''):'<p class="empty-state">Your placed orders and live preparation updates will appear here.</p>';
+ el.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>createRequest(b.dataset.call,+b.dataset.order));
+}
+function createRequest(type,orderId){
+ const labels={waiter:'Waiter requested',bell:'Service bell pressed',message:'Guest message sent',bill:'Bill requested'};
+ const req={id:'R'+(now().toString().slice(-6)),table:table(),orderId,type,label:labels[type]||'Guest request',message:'',status:'Pending',created:now()};
+ state.requests.unshift(req);save();renderWorkspace();renderHistory();toast('Request sent to the floor team');
+}
+function renderWorkspace(){
+ const view=$('#workspace-view');if(!view)return;
+ const active=state.activeView||'kitchen';
+ $$('.workspace-tab').forEach(b=>b.classList.toggle('active',b.dataset.view===active));
+ if($('#workspace-title'))$('#workspace-title').textContent=({kitchen:'Kitchen display',floor:'Floor plan',service:'Waiter & guest requests',owner:'Owner overview'})[active];
+ if($('#new-order-count'))$('#new-order-count').textContent=state.orders.filter(o=>['New','Accepted'].includes(o.status)).length;
+ if($('#service-count'))$('#service-count').textContent=state.requests.filter(r=>r.status==='Pending').length;
+ if(active==='kitchen')view.innerHTML=renderKitchen();
+ if(active==='floor')view.innerHTML=renderFloor();
+ if(active==='service')view.innerHTML=renderService();
+ if(active==='owner')view.innerHTML=renderOwner();
+}
+function renderKitchen(){
+ const orders=state.orders.filter(o=>o.status!=='Served'&&o.status!=='Cancelled');
+ if(!orders.length)return '<div class="workspace-empty"><span>✳</span><h4>No orders yet</h4><p>Place an order in the customer demo above. It will appear here automatically.</p><a href="#guest-demo">Go to customer demo ↗</a></div>';
+ return '<div class="workspace-toolbar"><span>'+orders.length+' active order(s)</span><small>Set a preparation estimate for each ticket.</small></div><div class="kitchen-grid">'+orders.map(o=>'<article class="kitchen-ticket '+statusClass(o.status)+'"><div class="ticket-head"><div><small>TABLE '+String(o.table).padStart(2,'0')+' · ORDER #'+o.id+'</small><h4>'+o.status+'</h4></div><span>'+elapsed(o)+' min ago</span></div><div class="ticket-items">'+o.items.map(i=>'<p><b>'+i.qty+' ×</b> '+safe(i.name)+'</p>').join('')+'</div>'+(o.note?'<div class="ticket-note">Note: '+safe(o.note)+'</div>':'')+'<div class="eta-editor"><label>Prep estimate (minutes)</label><div><input type="number" min="1" max="180" value="'+(o.eta||18)+'" data-eta="'+o.id+'"><button data-seteta="'+o.id+'">Update ETA</button></div></div><div class="ticket-actions">'+(o.status==='New'?'<button class="primary-action" data-status="Accepted" data-id="'+o.id+'">Accept order</button>':'')+(o.status==='Accepted'?'<button class="primary-action" data-status="Preparing" data-id="'+o.id+'">Start preparing</button>':'')+(o.status==='Preparing'?'<button class="primary-action" data-status="Ready" data-id="'+o.id+'">Mark ready</button>':'')+(o.status==='Ready'?'<button class="primary-action" data-status="Served" data-id="'+o.id+'">Mark served</button>':'')+'<button class="quiet-action" data-status="Cancelled" data-id="'+o.id+'">Cancel</button></div></article>').join('')+'</div>';
+}
+function renderFloor(){
+ const tables=Array.from({length:12},(_,i)=>i+1);
+ return '<div class="floor-legend"><span>● Available</span><span>● Active order</span><span>● Needs attention</span></div><div class="floor-board">'+tables.map(n=>{const os=activeOrders().filter(o=>o.table===n);const req=state.requests.some(r=>r.table===n&&r.status==='Pending');const cls=req?'needs-help':os.length?'occupied':'';return '<button class="floor-table '+cls+'" data-table-focus="'+n+'"><strong>'+String(n).padStart(2,'0')+'</strong><small>'+(req?'Waiter needed':os.length?os.length+' active order(s)':'Available')+'</small>'+(os.length?'<em>#'+os.map(o=>o.id).join(', #')+'</em>':'')+'</button>'}).join('')+'</div><p class="workspace-hint">Table status is derived from current orders and open service requests. Select a table to filter its orders in the customer tracker.</p>';
+}
+function renderService(){
+ const reqs=state.requests;
+ return '<div class="service-intro"><h4>Waiter call centre</h4><p>Guests can call a waiter, press the service bell, send a message or request their bill from their order tracker.</p></div><div class="request-list">'+(reqs.length?reqs.map(r=>'<article class="request-card '+(r.status==='Pending'?'pending':'')+'"><div><small>TABLE '+String(r.table).padStart(2,'0')+' · '+new Date(r.created).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</small><h4>'+safe(r.label)+'</h4><p>'+(r.orderId?'Linked to order #'+r.orderId:'Guest needs assistance')+'</p><span class="status-pill '+statusClass(r.status)+'">'+r.status+'</span></div><div class="request-actions">'+(r.status==='Pending'?'<button data-req="'+r.id+'" data-reqstatus="Acknowledged">Acknowledge</button><button data-req="'+r.id+'" data-reqstatus="Resolved">Resolve</button>':'<button data-req="'+r.id+'" data-reqstatus="Resolved">Mark resolved</button>')+'</div></article>').join(''):'<div class="workspace-empty"><span>♧</span><h4>No guest requests</h4><p>Call a waiter or press the service bell in the customer demo to see requests here.</p><a href="#guest-demo">Try customer demo ↗</a></div>')+'</div>';
+}
+function renderOwner(){
+ const served=state.orders.filter(o=>o.status==='Served'),sales=served.reduce((n,o)=>n+orderTotal(o),0),count=state.orders.length,avg=count?Math.round(state.orders.reduce((n,o)=>n+orderTotal(o),0)/count):0;
+ const dishCounts={};state.orders.forEach(o=>o.items.forEach(i=>dishCounts[i.name]=(dishCounts[i.name]||0)+i.qty));const popular=Object.entries(dishCounts).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ return '<div class="owner-metrics"><article><small>COMPLETED SALES</small><strong>'+money(sales)+'</strong></article><article><small>TOTAL ORDERS</small><strong>'+count+'</strong></article><article><small>AVERAGE ORDER</small><strong>'+money(avg)+'</strong></article><article><small>ACTIVE ORDERS</small><strong>'+activeOrders().length+'</strong></article></div><div class="owner-lower"><div><h4>Popular menu items</h4>'+(popular.length?popular.map(([name,n])=>'<p class="popular-row"><span>'+safe(name)+'</span><b>'+n+' sold</b></p>').join(''):'<p class="workspace-hint">Popular dishes will appear after guests order.</p>')+'</div><div><h4>Order status</h4>'+['New','Accepted','Preparing','Ready','Served','Cancelled'].map(s=>'<p class="popular-row"><span>'+s+'</span><b>'+state.orders.filter(o=>o.status===s).length+'</b></p>').join('')+'</div></div><p class="workspace-hint">Metrics are calculated from the demo orders saved in this browser. Completed sales count orders marked Served.</p>';
+}
+function bindWorkspace(){
+ const v=$('#workspace-view');if(!v)return;
+ v.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.status){const o=state.orders.find(x=>x.id===+b.dataset.id);if(!o)return;const s=b.dataset.status;addUpdate(o,s,s==='Ready'?'Your food is ready. Please wait for service.':s==='Served'?'Your order has been served.':s==='Cancelled'?'The restaurant cancelled this order.':s==='Preparing'?'The kitchen has started preparing your order.':'The kitchen accepted your order.');toast('Order #'+o.id+' updated: '+s);return}
+ if(b.dataset.seteta){const id=+b.dataset.seteta,o=state.orders.find(x=>x.id===id),inp=v.querySelector('[data-eta="'+id+'"]');if(o&&inp){o.eta=Math.max(1,Math.min(180,+inp.value||18));o.etaBy='Kitchen';o.updates.push({status:'ETA updated',at:now(),note:'Kitchen updated estimated time to '+o.eta+' minutes.'});save();renderWorkspace();renderHistory();toast('Customer tracking time updated')}return}
+ if(b.dataset.req){const r=state.requests.find(x=>x.id===b.dataset.req);if(r){r.status=b.dataset.reqstatus;save();renderWorkspace();renderHistory();toast('Guest request '+r.status.toLowerCase())}return}
+ if(b.dataset.tableFocus){state.table=+b.dataset.tableFocus;if($('#table-select'))$('#table-select').value=state.table;renderHistory();document.querySelector('#guest-demo')?.scrollIntoView({behavior:'smooth'});toast('Showing Table '+state.table)}
+ };
+}
+function render(){
+ renderMenu();renderCart();renderHistory();renderWorkspace();
+}
+function init(){
+ if(!$('#product-grid'))return;
+ if($('#table-select')){$('#table-select').value=state.table;$('#table-select').onchange=e=>{state.table=+e.target.value;save();renderHistory()}}
+ $$('.category').forEach(b=>{b.classList.toggle('active',b.dataset.category===state.filter);b.onclick=()=>{state.filter=b.dataset.category;$$('.category').forEach(x=>x.classList.toggle('active',x===b));renderMenu()}});
+ $('#menu-search')?.addEventListener('input',e=>{state.search=e.target.value;renderMenu()});
+ $('#open-cart')?.addEventListener('click',()=>$('#cart-drawer').classList.add('open'));$('#close-cart')?.addEventListener('click',()=>$('#cart-drawer').classList.remove('open'));
+ $('#place-order')?.addEventListener('click',placeOrder);$('#view-orders')?.addEventListener('click',()=>$('#order-history').scrollIntoView({behavior:'smooth',block:'start'}));
+ $$('.workspace-tab').forEach(b=>b.onclick=()=>{state.activeView=b.dataset.view;save();renderWorkspace()});
+ $('#reset-demo')?.addEventListener('click',()=>{if(!confirm('Reset all demo orders, waiter requests and cart data on this browser?'))return;state=fresh();save();$('#table-select').value=8;render();toast('Demo reset successfully')});
+ bindWorkspace();render();setInterval(()=>{renderHistory();if(state.activeView==='kitchen')renderWorkspace()},30000);
+ $$('.menu-toggle').forEach(b=>b.onclick=()=>$('.nav-links')?.classList.toggle('open'));
+ $$('.nav-links a').forEach(a=>a.onclick=()=>$('.nav-links')?.classList.remove('open'));
+}
+document.addEventListener('DOMContentLoaded',init);
+})();
