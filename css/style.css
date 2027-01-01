@@ -370,3 +370,59 @@ body{background:#fbf8f2;color:#171717}
  .guest-app{border-radius:16px}
 }
 @media(prefers-reduced-motion:reduce){.hero:before,.hero:after{animation:none!important}}
+
+
+/* PREMIUM INTERACTION PASS — motion, clarity, accessibility */
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{font-kerning:normal;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+a,button,input,textarea,select{-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}
+:focus-visible{outline:3px solid #d99b25!important;outline-offset:3px}
+.button,.nav-actions a,.category,.workspace-tab,.cart-trigger,.guest-order-actions button,.ticket-actions button{transition:transform .22s ease,box-shadow .22s ease,background .22s ease,color .22s ease}
+.button:hover,.nav-actions a:hover{transform:translateY(-2px);box-shadow:0 12px 28px #1717171c}
+.button:active,button:active{transform:scale(.98)}
+.hero-copy{animation:df-copy-in .85s cubic-bezier(.2,.7,.2,1) both}
+.hero-phones{animation:df-art-in 1s .12s cubic-bezier(.2,.7,.2,1) both}
+.hero:before{animation:df-photo-drift 22s ease-in-out infinite alternate}
+.floating-note{animation:df-float 5s ease-in-out infinite}
+.decor-one{animation:df-spin 18s linear infinite}
+.feature-card{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.feature-card:hover{transform:translateY(-7px) rotate(-.25deg)}
+.feature-card:nth-child(even):hover{transform:translateY(-7px) rotate(.25deg)}
+.feature-visual{transition:transform .35s ease}
+.feature-card:hover .feature-visual{transform:translateY(-3px)}
+.guest-app{overflow:hidden}
+.menu-item{overflow:hidden;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.menu-item>img{transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.menu-item:hover>img{transform:scale(1.055)}
+.menu-item-bottom button{transition:transform .2s ease,box-shadow .2s ease}
+.menu-item-bottom button:hover{transform:rotate(90deg) scale(1.08);box-shadow:0 7px 16px #d69a2444}
+.cart-drawer{box-shadow:-24px 0 65px #1717171b}
+.cart-line{padding:14px 0}
+.qty-control button,.guest-order-actions button{transition:background .2s ease,transform .2s ease}
+.qty-control button:hover,.guest-order-actions button:hover{background:#f2b632;color:#171717}
+.kitchen-ticket,.request-card,.owner-metrics article,.floor-table{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.floor-table:hover{transform:translateY(-4px);box-shadow:0 12px 24px #17171716}
+.status-pill{letter-spacing:.2px}
+.progress-track{overflow:hidden}
+.progress-track i{position:relative;transition:width .65s cubic-bezier(.2,.7,.2,1)}
+.progress-track i:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff70,transparent);transform:translateX(-100%);animation:df-shimmer 2.8s infinite}
+.toast{animation:df-toast-in .28s ease both}
+.contact .button{margin-top:10px}
+@keyframes df-copy-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes df-art-in{from{opacity:0;transform:translateX(28px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes df-photo-drift{from{background-position:48% 48%}to{background-position:54% 52%}}
+@keyframes df-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes df-spin{to{transform:rotate(360deg)}}
+@keyframes df-shimmer{to{transform:translateX(100%)}}
+@keyframes df-toast-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:680px){
+ .hero-phones{animation:df-art-in .8s .1s both}
+ .feature-card:hover{transform:translateY(-3px)}
+ .hero:before{animation:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .reveal-ready{opacity:1;transform:none}
+}
