@@ -29,13 +29,17 @@ function renderMenu(){
  const grid=$('#product-grid');if(!grid)return;
  const term=(state.search||'').toLowerCase();
  const items=menu.filter(d=>(state.filter==='All'||d.cat===state.filter)&&(!term||(d.name+' '+d.desc).toLowerCase().includes(term)));
- grid.innerHTML=items.map(d=>'<article class="menu-item"><img src="'+photo(d.img)+'" alt="'+safe(d.name)+'" loading="lazy"><div class="menu-item-copy"><span class="menu-category">'+d.cat+'</span><h4>'+safe(d.name)+'</h4><p>'+safe(d.desc)+'</p><div class="menu-item-bottom"><b>'+money(d.price)+'</b><button data-add="'+d.id+'" aria-label="Add '+safe(d.name)+'">+</button></div></div></article>').join('')||'<p class="empty-state">No dishes match your search.</p>';
- grid.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.add);const line=state.cart.find(x=>x.id===id);if(line)line.qty++;else state.cart.push({id,qty:1,options:[]});save();renderCart();toast('Added to your basket')});
+ grid.innerHTML=items.map(d=>'<article class="menu-item"><img src="'+photo(d.img)+'" alt="'+safe(d.name)+'" loading="lazy"><div class="menu-item-copy"><span class="menu-category">'+d.cat+'</span><h4>'+safe(d.name)+'</h4><p>'+safe(d.desc)+'</p><div class="menu-item-bottom"><b>'+money(d.price)+'</b><button data-customize="'+d.id+'" aria-label="Customize '+safe(d.name)+'">+</button></div></div></article>').join('')||'<p class="empty-state">No dishes match your search.</p>';
+ grid.querySelectorAll('[data-customize]').forEach(b=>b.onclick=()=>openCustomizer(+b.dataset.customize));
 }
+let customItem=null,customQty=1;
+function ensureCustomizer(){if($('#custom-modal'))return;const modal=document.createElement('div');modal.id='custom-modal';modal.className='custom-modal';modal.innerHTML='<div class="custom-panel" role="dialog" aria-modal="true" aria-label="Customize your dish"><img id="custom-photo" alt=""><div class="custom-head"><h3 id="custom-name"></h3><button id="custom-close" aria-label="Close">×</button></div><p id="custom-desc"></p><b id="custom-price"></b><div id="custom-options" class="custom-options"></div><div class="custom-bottom"><div class="custom-qty"><button id="custom-minus">−</button><span id="custom-qty">1</span><button id="custom-plus">+</button></div><button class="button button-dark" id="custom-add">Add to order</button></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)closeCustomizer()});$('#custom-close').onclick=closeCustomizer;$('#custom-minus').onclick=()=>{customQty=Math.max(1,customQty-1);$('#custom-qty').textContent=customQty};$('#custom-plus').onclick=()=>{customQty=Math.min(20,customQty+1);$('#custom-qty').textContent=customQty};$('#custom-add').onclick=()=>{if(!customItem)return;const options=$('#custom-options input:checked').map(x=>x.value);state.cart.push({id:customItem.id,qty:customQty,options});save();renderCart();closeCustomizer();$('#cart-drawer')?.classList.add('open');toast('Your customized dish is in the basket')};}
+function openCustomizer(id){customItem=menu.find(x=>x.id===id);if(!customItem)return;customQty=1;ensureCustomizer();$('#custom-photo').src=photo(customItem.img);$('#custom-name').textContent=customItem.name;$('#custom-desc').textContent=customItem.desc;$('#custom-price').textContent=money(customItem.price);$('#custom-qty').textContent='1';$('#custom-options').innerHTML=customItem.options.map((x,i)=>'<label class="custom-option"><input type="checkbox" value="'+safe(x)+'"><span>'+safe(x)+'</span></label>').join('');$('#custom-modal').classList.add('open');document.body.style.overflow='hidden';}
+function closeCustomizer(){ $('#custom-modal')?.classList.remove('open');document.body.style.overflow='';}
 function renderCart(){
  const count=state.cart.reduce((n,x)=>n+x.qty,0);if($('#cart-count'))$('#cart-count').textContent=count;
  const lines=$('#cart-items');if(!lines)return;
- lines.innerHTML=state.cart.length?state.cart.map(x=>{const d=menu.find(m=>m.id===x.id);return '<div class="cart-line"><div><b>'+safe(d.name)+'</b><small>'+money(d.price)+' each</small><div class="qty-control"><button data-dec="'+d.id+'">−</button><span>'+x.qty+'</span><button data-inc="'+d.id+'">+</button><button class="remove-line" data-del="'+d.id+'">Remove</button></div></div><strong>'+money(d.price*x.qty)+'</strong></div>'}).join(''):'<div class="empty-cart">Your basket is empty.<br><small>Choose something delicious from the menu.</small></div>';
+ lines.innerHTML=state.cart.length?state.cart.map(x=>{const d=menu.find(m=>m.id===x.id);return '<div class="cart-line"><div><b>'+safe(d.name)+'</b>'+(x.options?.length?'<small class="cart-options">'+safe(x.options.join(' · '))+'</small>':'')+'<small>'+money(d.price)+' each</small><div class="qty-control"><button data-dec="'+d.id+'">−</button><span>'+x.qty+'</span><button data-inc="'+d.id+'">+</button><button class="remove-line" data-del="'+d.id+'">Remove</button></div></div><strong>'+money(d.price*x.qty)+'</strong></div>'}).join(''):'<div class="empty-cart">Your basket is empty.<br><small>Choose something delicious from the menu.</small></div>';
  const sub=subtotal(state.cart.map(x=>({...x,price:menu.find(d=>d.id===x.id).price}))),fee=Math.round(sub*.05),total=sub+fee;
  if($('#subtotal'))$('#subtotal').textContent=money(sub);if($('#service-charge'))$('#service-charge').textContent=money(fee);if($('#grand-total'))$('#grand-total').textContent=money(total);if($('#place-order'))$('#place-order').textContent='Place order · '+money(total);
  lines.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>changeQty(+b.dataset.inc,1));lines.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>changeQty(+b.dataset.dec,-1));lines.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.id!==+b.dataset.del);save();renderCart()});
@@ -44,7 +48,7 @@ function changeQty(id,delta){const x=state.cart.find(a=>a.id===id);if(!x)return;
 function orderTotal(o){return o.items.reduce((n,x)=>n+x.price*x.qty,0); }
 function placeOrder(){
  if(!state.cart.length){toast('Add at least one dish first');return}
- const items=state.cart.map(x=>({...x,name:menu.find(d=>d.id===x.id).name,price:menu.find(d=>d.id===x.id).price}));
+ const items=state.cart.map(x=>({...x,name:menu.find(d=>d.id===x.id).name,price:menu.find(d=>d.id===x.id).price,options:x.options||[]}));
  const o={id:state.nextOrder++,table:table(),items,note:$('#special-note')?.value.trim()||'',status:'New',created:now(),eta:18,etaBy:'Kitchen',updates:[{status:'Order placed',at:now(),note:'Your order has been sent to the kitchen.'}]};
  state.orders.unshift(o);state.cart=[];if($('#special-note'))$('#special-note').value='';save();renderCart();renderHistory();renderWorkspace();$('#cart-drawer')?.classList.remove('open');toast('Order #'+o.id+' sent to kitchen!');
 }
@@ -106,6 +110,7 @@ function bindWorkspace(){
 function render(){
  renderMenu();renderCart();renderHistory();renderWorkspace();
 }
+function seedDemo(){if(state.orders.length||state.requests.length){toast('Demo already has activity — reset it first to replay');return}const t=8;const sample=[{id:state.nextOrder++,table:t,items:[{id:1,name:menu[0].name,price:1250,qty:1,options:['Extra cheese']},{id:6,name:menu[5].name,price:450,qty:2,options:['Less ice']}],note:'Please make the burger medium spicy.',status:'Preparing',created:now()-8*60000,eta:14,etaBy:'Kitchen',updates:[{status:'Order placed',at:now()-8*60000,note:'Order received.'},{status:'Accepted',at:now()-7*60000,note:'Kitchen accepted the order.'},{status:'Preparing',at:now()-5*60000,note:'Kitchen started preparing.'}]},{id:state.nextOrder++,table:3,items:[{id:2,name:menu[1].name,price:1650,qty:1,options:[]}],note:'',status:'New',created:now()-2*60000,eta:18,etaBy:'Kitchen',updates:[{status:'Order placed',at:now()-2*60000,note:'Order received.'}]}];state.orders=sample;state.requests=[{id:'R'+now().toString().slice(-6),table:8,orderId:sample[0].id,type:'bell',label:'Service bell pressed',message:'',status:'Pending',created:now()-60000}];state.activeView='kitchen';save();render();toast('Sample restaurant activity loaded — explore every role!')}
 function init(){
  if(!$('#product-grid'))return;
  if($('#table-select')){$('#table-select').value=state.table;$('#table-select').onchange=e=>{state.table=+e.target.value;save();renderHistory()}}
@@ -114,8 +119,13 @@ function init(){
  $('#open-cart')?.addEventListener('click',()=>$('#cart-drawer').classList.add('open'));$('#close-cart')?.addEventListener('click',()=>$('#cart-drawer').classList.remove('open'));
  $('#place-order')?.addEventListener('click',placeOrder);$('#view-orders')?.addEventListener('click',()=>$('#order-history').scrollIntoView({behavior:'smooth',block:'start'}));
  $$('.workspace-tab').forEach(b=>b.onclick=()=>{state.activeView=b.dataset.view;save();renderWorkspace()});
+ $('#run-sample-demo')?.addEventListener('click',seedDemo);
  $('#reset-demo')?.addEventListener('click',()=>{if(!confirm('Reset all demo orders, waiter requests and cart data on this browser?'))return;state=fresh();save();$('#table-select').value=8;render();toast('Demo reset successfully')});
- bindWorkspace();render();setInterval(()=>{renderHistory();if(state.activeView==='kitchen')renderWorkspace()},30000);
+ bindWorkspace();render();
+ const revealTargets=$('.section-heading,.feature-card,.journey-grid>div,.steps-grid article,.pricing-card,.guest-app,.workspace,.contact .container');revealTargets.forEach((el,i)=>{el.classList.add('reveal-ready');el.dataset.delay=String(i%4)});if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.12});revealTargets.forEach(el=>observer.observe(el))}else revealTargets.forEach(el=>el.classList.add('is-visible'));
+ window.addEventListener('scroll',()=>$('.site-header')?.classList.toggle('scrolled',window.scrollY>20),{passive:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCustomizer()});
+ setInterval(()=>{renderHistory();if(state.activeView==='kitchen')renderWorkspace()},30000);
  $$('.menu-toggle').forEach(b=>b.onclick=()=>$('.nav-links')?.classList.toggle('open'));
  $$('.nav-links a').forEach(a=>a.onclick=()=>$('.nav-links')?.classList.remove('open'));
 }
